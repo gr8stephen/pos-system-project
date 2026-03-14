@@ -1,0 +1,29 @@
+{
+  "name": "webpos-system",
+  "version": "1.0.0",
+  "description": "A complete Point of Sale system for managing sales, products, inventory, customers, and generating reports",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "init-db": "node database/init.js"
+  },
+  "keywords": [
+    "pos",
+    "point-of-sale",
+    "inventory",
+    "sales",
+    "web-application"
+  ],
+  "author": "Student Project",
+  "license": "MIT",
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.3.1",
+    "ejs": "^3.1.9",
+    "express": "^4.18.2",
+    "express-session": "^1.17.3",
+    "mysql2": "^3.6.5"
+  }
+}

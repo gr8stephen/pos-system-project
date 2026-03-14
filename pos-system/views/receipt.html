@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Receipt - WebPOS</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    body { 
+      background: #f5f5f5; 
+      padding: 20px;
+      font-family: 'Courier New', Courier, monospace;
+    }
+    .receipt-container {
+      max-width: 350px;
+      margin: 0 auto;
+      background: white;
+      padding: 25px;
+      border-radius: 8px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    .receipt-header { text-align: center; margin-bottom: 20px; }
+    .receipt-logo { font-size: 28px; font-weight: 700; color: #2563EB; }
+    .receipt-address { font-size: 12px; color: #64748B; }
+    .receipt-divider { border-top: 1px dashed #CBD5E1; margin: 15px 0; }
+    .receipt-item { display: flex; justify-content: space-between; margin: 8px 0; font-size: 14px; }
+    .receipt-item-name { flex: 1; }
+    .receipt-item-qty { color: #64748B; margin: 0 10px; }
+    .receipt-total { font-size: 18px; font-weight: 700; margin-top: 15px; }
+    .receipt-footer { text-align: center; margin-top: 20px; font-size: 12px; color: #64748B; }
+    
+    /* Print Styles */
+    @media print {
+      body { 
+        background: white; 
+        padding: 0;
+      }
+      .receipt-container {
+        box-shadow: none;
+        max-width: 100%;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .btn {
+        display: none !important;
+      }
+    }
+    
+    .print-buttons {
+      margin-top: 20px;
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+    
+    .print-btn, .new-sale-btn {
+      padding: 12px 24px;
+      font-size: 16px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    
+    .print-btn {
+      background: #2563EB;
+      color: white;
+    }
+    
+    .new-sale-btn {
+      background: #10B981;
+      color: white;
+    }
+    
+    .balance-display {
+      background: #EEF2FF;
+      padding: 15px;
+      border-radius: 8px;
+      text-align: center;
+      margin-top: 15px;
+    }
+    
+    .balance-label {
+      font-size: 12px;
+      color: #64748B;
+    }
+    
+    .balance-amount {
+      font-size: 28px;
+      font-weight: bold;
+      color: #10B981;
+    }
+  </style>
+</head>
+<body>
+  <div class="receipt-container" id="receipt">
+    <div class="receipt-header">
+      <div class="receipt-logo">WebPOS</div>
+      <div class="receipt-address">Point of Sale System</div>
+    </div>
+    
+    <div class="receipt-divider"></div>
+    
+    <div id="receiptDetails">
+      <p><strong>Receipt #:</strong> <span id="receiptId">-</span></p>
+      <p><strong>Date:</strong> <span id="receiptDate">-</span></p>
+      <p><strong>Cashier:</strong> <span id="receiptCashier">-</span></p>
+      <p id="customerRow"><strong>Customer:</strong> <span id="receiptCustomer">-</span></p>
+    </div>
+    
+    <div class="receipt-divider"></div>
+    
+    <div id="receiptItems"></div>
+    
+    <div class="receipt-divider"></div>
+    
+    <div class="receipt-item">
+      <span>Subtotal</span>
+      <span id="receiptSubtotal">GH₵0.00</span>
+    </div>
+    <div class="receipt-item" id="discountRow">
+      <span>Discount</span>
+      <span id="receiptDiscount">-GH₵0.00</span>
+    </div>
+    <div class="receipt-item">
+      <span>Tax</span>
+      <span id="receiptTax">GH₵0.00</span>
+    </div>
+    <div class="receipt-item receipt-total">
+      <span>TOTAL</span>
+      <span id="receiptTotal">GH₵0.00</span>
+    </div>
+    
+    <div class="receipt-divider"></div>
+    
+    <div class="receipt-item">
+      <span>Payment Method</span>
+      <span id="receiptPayment">-</span>
+    </div>
+    <div class="receipt-item" style="display: none;">
+      <span>Amount Paid</span>
+      <span id="receiptPaid">GH₵0.00</span>
+    </div>
+    <div class="receipt-item">
+      <span>Change</span>
+      <span id="receiptChange">GH₵0.00</span>
+    </div>
+    
+    <div class="receipt-footer">
+      <p>Thank you for your purchase!</p>
+      <p>Please come again</p>
+    </div>
+    
+    <div class="balance-display">
+      <div class="balance-label">YOUR CHANGE</div>
+      <div class="balance-amount" id="receiptChange">GH₵0.00</div>
+    </div>
+  </div>
+  
+  <div class="print-buttons no-print">
+    <button class="print-btn" onclick="window.print()">🖨️ Print Receipt</button>
+    <a href="/cashier" class="new-sale-btn">➕ New Sale</a>
+  </div>
+  
+  <script src="/js/main.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      // Get sale ID from URL path (/receipt/123)
+      const pathParts = window.location.pathname.split('/');
+      const saleId = pathParts[pathParts.length - 1];
+      
+      if (!saleId || isNaN(saleId)) {
+        document.getElementById('receipt').innerHTML = '<p class="text-danger">No sale ID provided</p>';
+        return;
+      }
+      
+      try {
+        const res = await API.get(`/sales/${saleId}`);
+        const sale = res.data;
+        
+        document.getElementById('receiptId').textContent = sale.sale_id;
+        document.getElementById('receiptDate').textContent = formatDateTime(sale.sale_date);
+        document.getElementById('receiptCashier').textContent = sale.cashier_name;
+        
+        if (sale.customer_name) {
+          document.getElementById('receiptCustomer').textContent = sale.customer_name;
+        } else {
+          document.getElementById('customerRow').style.display = 'none';
+        }
+        
+        const itemsContainer = document.getElementById('receiptItems');
+        itemsContainer.innerHTML = sale.items.map(item => `
+          <div class="receipt-item">
+            <span class="receipt-item-name">${escapeHtml(item.product_name)}</span>
+            <span class="receipt-item-qty">x${item.quantity}</span>
+            <span>${formatCurrency(item.subtotal)}</span>
+          </div>
+        `).join('');
+        
+        const subtotal = sale.total_amount + sale.discount_amount - sale.tax_amount;
+        document.getElementById('receiptSubtotal').textContent = formatCurrency(subtotal);
+        
+        if (sale.discount_amount > 0) {
+          document.getElementById('receiptDiscount').textContent = formatCurrency(-sale.discount_amount);
+        } else {
+          document.getElementById('discountRow').style.display = 'none';
+        }
+        
+        document.getElementById('receiptTax').textContent = formatCurrency(sale.tax_amount);
+        document.getElementById('receiptTotal').textContent = formatCurrency(sale.total_amount);
+        document.getElementById('receiptPayment').textContent = sale.payment_method;
+        document.getElementById('receiptPaid').textContent = formatCurrency(sale.amount_paid);
+        document.getElementById('receiptChange').textContent = formatCurrency(sale.change_given);
+        
+      } catch (error) {
+        document.getElementById('receipt').innerHTML = '<p class="text-danger">Error loading receipt</p>';
+      }
+    });
+  </script>
+</body>
+</html>

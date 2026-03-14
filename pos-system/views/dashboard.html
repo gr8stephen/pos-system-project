@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - WebPOS</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+</head>
+<body>
+  <div class="dashboard-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-logo">Web<span>POS</span></div>
+      </div>
+      
+      <nav class="sidebar-nav">
+        <div class="nav-section">
+          <div class="nav-section-title">Main</div>
+          <a href="/dashboard" class="nav-item active">
+            <span class="nav-item-icon">📊</span>
+            <span>Dashboard</span>
+          </a>
+          <a href="/cashier" class="nav-item">
+            <span class="nav-item-icon">💰</span>
+            <span>POS Screen</span>
+          </a>
+        </div>
+        
+        <div class="nav-section">
+          <div class="nav-section-title">Management</div>
+          <a href="/products" class="nav-item">
+            <span class="nav-item-icon">📦</span>
+            <span>Products</span>
+          </a>
+          <a href="/customers" class="nav-item">
+            <span class="nav-item-icon">👥</span>
+            <span>Customers</span>
+          </a>
+          <a href="/inventory" class="nav-item">
+            <span class="nav-item-icon">📋</span>
+            <span>Inventory</span>
+          </a>
+          <a href="/reports" class="nav-item">
+            <span class="nav-item-icon">📈</span>
+            <span>Reports</span>
+          </a>
+        </div>
+      </nav>
+      
+      <div class="sidebar-footer">
+        <div class="user-info">
+          <div class="user-avatar" id="userInitials">AD</div>
+          <div class="user-details">
+            <div class="user-name" id="userName">Admin</div>
+            <div class="user-role" id="userRole">Administrator</div>
+          </div>
+        </div>
+        <button class="btn btn-secondary btn-sm btn-block" id="logoutBtn">Logout</button>
+      </div>
+    </aside>
+    
+    <!-- Main Content -->
+    <main class="main-content">
+      <header class="main-header">
+        <h1 class="header-title">Dashboard</h1>
+        <div class="header-actions">
+          <span id="currentDate"></span>
+        </div>
+      </header>
+      
+      <div class="main-body">
+        <!-- Quick Actions -->
+        <div class="quick-actions">
+          <a href="/cashier" class="quick-action-btn">
+            <div class="quick-action-icon blue">💰</div>
+            <div class="quick-action-text">
+              <div class="quick-action-title">New Sale</div>
+              <div class="quick-action-desc">Start a new transaction</div>
+            </div>
+          </a>
+          <a href="/products" class="quick-action-btn">
+            <div class="quick-action-icon green">📦</div>
+            <div class="quick-action-text">
+              <div class="quick-action-title">Products</div>
+              <div class="quick-action-desc">Manage inventory</div>
+            </div>
+          </a>
+          <a href="/customers" class="quick-action-btn">
+            <div class="quick-action-icon orange">👥</div>
+            <div class="quick-action-text">
+              <div class="quick-action-title">Customers</div>
+              <div class="quick-action-desc">Customer database</div>
+            </div>
+          </a>
+          <a href="/reports" class="quick-action-btn">
+            <div class="quick-action-icon purple">📈</div>
+            <div class="quick-action-text">
+              <div class="quick-action-title">Reports</div>
+              <div class="quick-action-desc">View analytics</div>
+            </div>
+          </a>
+        </div>
+        
+        <!-- Stats -->
+        <div class="stats-grid" id="dashboardStats">
+          <div class="stat-card">
+            <div class="loading"><div class="spinner"></div></div>
+          </div>
+        </div>
+        
+        <!-- Recent Activity -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Recent Sales</h3>
+              <a href="/reports" class="btn btn-sm btn-secondary">View All</a>
+            </div>
+            <div class="activity-list" id="recentSales">
+              <div class="loading"><div class="spinner"></div></div>
+            </div>
+          </div>
+          
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Low Stock Alerts</h3>
+              <a href="/inventory" class="btn btn-sm btn-secondary">View All</a>
+            </div>
+            <div class="activity-list" id="lowStock">
+              <div class="loading"><div class="spinner"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+  
+  <script src="/js/main.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/dashboard.js"></script>
+  <script>
+    document.getElementById('currentDate').textContent = new Date().toLocaleDateString('en-US', { 
+      weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' 
+    });
+  </script>
+</body>
+</html>

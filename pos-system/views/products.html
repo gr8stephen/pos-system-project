@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Products - WebPOS</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+</head>
+<body>
+  <div class="dashboard-layout">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-logo">Web<span>POS</span></div>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-section">
+          <div class="nav-section-title">Main</div>
+          <a href="/dashboard" class="nav-item"><span class="nav-item-icon">📊</span><span>Dashboard</span></a>
+          <a href="/cashier" class="nav-item"><span class="nav-item-icon">💰</span><span>POS Screen</span></a>
+        </div>
+        <div class="nav-section">
+          <div class="nav-section-title">Management</div>
+          <a href="/products" class="nav-item active"><span class="nav-item-icon">📦</span><span>Products</span></a>
+          <a href="/customers" class="nav-item"><span class="nav-item-icon">👥</span><span>Customers</span></a>
+          <a href="/inventory" class="nav-item"><span class="nav-item-icon">📋</span><span>Inventory</span></a>
+          <a href="/reports" class="nav-item"><span class="nav-item-icon">📈</span><span>Reports</span></a>
+        </div>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="user-info">
+          <div class="user-avatar" id="userInitials">AD</div>
+          <div class="user-details">
+            <div class="user-name" id="userName">Admin</div>
+            <div class="user-role" id="userRole">Administrator</div>
+          </div>
+        </div>
+        <button class="btn btn-secondary btn-sm btn-block" id="logoutBtn">Logout</button>
+      </div>
+    </aside>
+    
+    <main class="main-content">
+      <header class="main-header">
+        <h1 class="header-title">Products</h1>
+      </header>
+      <div class="main-body">
+        <div class="page-header">
+          <h2 class="page-title">Product Management</h2>
+          <button class="btn btn-primary" id="addProductBtn">+ Add Product</button>
+        </div>
+        
+        <div class="card">
+          <div class="d-flex gap-2 mb-2">
+            <input type="text" id="searchInput" class="form-control" placeholder="Search products..." style="max-width: 300px;">
+          </div>
+          
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Name</th>
+                  <th>Category</th>
+                  <th>Price</th>
+                  <th>Stock</th>
+                  <th>Barcode</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="productsTableBody">
+                <tr><td colspan="7"><div class="loading"><div class="spinner"></div></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+          
+          <div class="pagination" id="pagination"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+  
+  <!-- Product Modal -->
+  <div class="modal-overlay" id="productModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title" id="productModalTitle">Add Product</h3>
+        <button class="modal-close" onclick="hideModal('productModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="productForm">
+          <input type="hidden" id="productId">
+          <div class="form-group">
+            <label>Product Name *</label>
+            <input type="text" id="productName" name="product_name" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label>Category *</label>
+            <select id="productCategory" name="category" class="form-control" required></select>
+          </div>
+          <div class="form-group">
+            <label>Price *</label>
+            <input type="number" id="productPrice" name="price" class="form-control" step="0.01" min="0" required>
+          </div>
+          <div class="form-group">
+            <label>Quantity</label>
+            <input type="number" id="productQuantity" name="quantity" class="form-control" min="0" value="0">
+          </div>
+          <div class="form-group">
+            <label>Barcode</label>
+            <input type="text" id="productBarcode" name="barcode" class="form-control">
+          </div>
+          <div class="form-group">
+            <label>Supplier</label>
+            <input type="text" id="productSupplier" name="supplier" class="form-control">
+          </div>
+          <div class="form-group">
+            <label>Description</label>
+            <textarea id="productDescription" name="description" class="form-control" rows="3"></textarea>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="hideModal('productModal')">Cancel</button>
+        <button class="btn btn-primary" id="saveProductBtn">Save</button>
+      </div>
+    </div>
+  </div>
+  
+  <script src="/js/main.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/products.js"></script>
+</body>
+</html>

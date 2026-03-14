@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reports - WebPOS</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+</head>
+<body>
+  <div class="dashboard-layout">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-logo">Web<span>POS</span></div>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-section">
+          <div class="nav-section-title">Main</div>
+          <a href="/dashboard" class="nav-item"><span class="nav-item-icon">📊</span><span>Dashboard</span></a>
+          <a href="/cashier" class="nav-item"><span class="nav-item-icon">💰</span><span>POS Screen</span></a>
+        </div>
+        <div class="nav-section">
+          <div class="nav-section-title">Management</div>
+          <a href="/products" class="nav-item"><span class="nav-item-icon">📦</span><span>Products</span></a>
+          <a href="/customers" class="nav-item"><span class="nav-item-icon">👥</span><span>Customers</span></a>
+          <a href="/inventory" class="nav-item"><span class="nav-item-icon">📋</span><span>Inventory</span></a>
+          <a href="/reports" class="nav-item active"><span class="nav-item-icon">📈</span><span>Reports</span></a>
+        </div>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="user-info">
+          <div class="user-avatar" id="userInitials">AD</div>
+          <div class="user-details">
+            <div class="user-name" id="userName">Admin</div>
+            <div class="user-role" id="userRole">Administrator</div>
+          </div>
+        </div>
+        <button class="btn btn-secondary btn-sm btn-block" id="logoutBtn">Logout</button>
+      </div>
+    </aside>
+    
+    <main class="main-content">
+      <header class="main-header">
+        <h1 class="header-title">Reports</h1>
+      </header>
+      <div class="main-body">
+        <div class="page-header">
+          <h2 class="page-title">Sales & Analytics Reports</h2>
+        </div>
+        
+        <div class="stats-grid">
+          <div class="stat-card" onclick="loadDailyReport()" style="cursor: pointer;">
+            <div class="stat-card-icon blue">📅</div>
+            <div class="stat-card-label">Daily Sales</div>
+          </div>
+          <div class="stat-card" onclick="loadWeeklyReport()" style="cursor: pointer;">
+            <div class="stat-card-icon green">📆</div>
+            <div class="stat-card-label">Weekly Report</div>
+          </div>
+          <div class="stat-card" onclick="loadProductReport()" style="cursor: pointer;">
+            <div class="stat-card-icon orange">📦</div>
+            <div class="stat-card-label">Product Performance</div>
+          </div>
+          <div class="stat-card" onclick="loadCashierReport()" style="cursor: pointer;">
+            <div class="stat-card-icon purple">👤</div>
+            <div class="stat-card-label">Cashier Performance</div>
+          </div>
+        </div>
+        
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title" id="reportTitle">Daily Sales Report</h3>
+            <div class="d-flex gap-2">
+              <input type="date" id="reportDate" class="form-control" value="">
+              <button class="btn btn-primary" onclick="loadDailyReport()">Generate</button>
+            </div>
+          </div>
+          <div id="reportContent">
+            <div class="loading"><div class="spinner"></div></div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+  
+  <script src="/js/main.js"></script>
+  <script src="/js/auth.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      await checkAuth();
+      document.getElementById('reportDate').value = new Date().toISOString().split('T')[0];
+      loadDailyReport();
+    });
+    
+    async function loadDailyReport() {
+      const date = document.getElementById('reportDate').value;
+      const container = document.getElementById('reportContent');
+      document.getElementById('reportTitle').textContent = 'Daily Sales Report';
+      showLoading(container);
+      
+      try {
+        const res = await API.get(`/reports/daily?date=${date}`);
+        const data = res.data;
+        
+        container.innerHTML = `
+          <div class="stats-grid" style="margin-bottom: 20px;">
+            <div class="stat-card">
+              <div class="stat-card-value">${data.summary.total_orders}</div>
+              <div class="stat-card-label">Total Orders</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-card-value">${formatCurrency(data.summary.total_sales)}</div>
+              <div class="stat-card-label">Total Sales</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-card-value">${formatCurrency(data.summary.total_discounts)}</div>
+              <div class="stat-card-label">Total Discounts</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-card-value">${formatCurrency(data.summary.total_tax)}</div>
+              <div class="stat-card-label">Total Tax</div>
+            </div>
+          </div>
+          
+          <h4 class="mb-2">Top Selling Products</h4>
+          <table>
+            <thead>
+              <tr><th>Product</th><th>Category</th><th>Quantity</th><th>Sales</th></tr>
+            </thead>
+            <tbody>
+              ${data.topProducts.map(p => `
+                <tr>
+                  <td>${escapeHtml(p.product_name)}</td>
+                  <td>${p.category}</td>
+                  <td>${p.total_quantity}</td>
+                  <td>${formatCurrency(p.total_sales)}</td>
+                </tr>
+              `).join('') || '<tr><td colspan="4">No sales data</td></tr>'}
+            </tbody>
+          </table>
+        `;
+      } catch (e) {
+        container.innerHTML = '<p class="text-danger">Error loading report</p>';
+      }
+    }
+    
+    async function loadWeeklyReport() {
+      const container = document.getElementById('reportContent');
+      document.getElementById('reportTitle').textContent = 'Weekly Sales Report';
+      showLoading(container);
+      
+      try {
+        const res = await API.get('/reports/weekly');
+        const data = res.data;
+        
+        container.innerHTML = `
+          <div class="stats-grid" style="margin-bottom: 20px;">
+            <div class="stat-card">
+              <div class="stat-card-value">${data.summary.total_orders}</div>
+              <div class="stat-card-label">Total Orders</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-card-value">${formatCurrency(data.summary.total_sales)}</div>
+              <div class="stat-card-label">Total Sales</div>
+            </div>
+          </div>
+          
+          <h4 class="mb-2">Daily Breakdown</h4>
+          <table>
+            <thead>
+              <tr><th>Date</th><th>Orders</th><th>Sales</th></tr>
+            </thead>
+            <tbody>
+              ${data.dailySales.map(d => `
+                <tr>
+                  <td>${formatDate(d.date)}</td>
+                  <td>${d.orders}</td>
+                  <td>${formatCurrency(d.sales || 0)}</td>
+                </tr>
+              `).join('') || '<tr><td colspan="3">No data</td></tr>'}
+            </tbody>
+          </table>
+        `;
+      } catch (e) {
+        container.innerHTML = '<p class="text-danger">Error loading report</p>';
+      }
+    }
+    
+    async function loadProductReport() {
+      const container = document.getElementById('reportContent');
+      document.getElementById('reportTitle').textContent = 'Product Performance Report';
+      showLoading(container);
+      
+      try {
+        const res = await API.get('/reports/products?limit=20');
+        const products = res.data;
+        
+        container.innerHTML = `
+          <table>
+            <thead>
+              <tr><th>Product</th><th>Category</th><th>Price</th><th>Sold</th><th>Revenue</th><th>Stock</th></tr>
+            </thead>
+            <tbody>
+              ${products.map(p => `
+                <tr>
+                  <td>${escapeHtml(p.product_name)}</td>
+                  <td>${p.category}</td>
+                  <td>${formatCurrency(p.price)}</td>
+                  <td>${p.total_sold || 0}</td>
+                  <td>${formatCurrency(p.total_revenue || 0)}</td>
+                  <td>${p.current_stock}</td>
+                </tr>
+              `).join('') || '<tr><td colspan="6">No data</td></tr>'}
+            </tbody>
+          </table>
+        `;
+      } catch (e) {
+        container.innerHTML = '<p class="text-danger">Error loading report</p>';
+      }
+    }
+    
+    async function loadCashierReport() {
+      const container = document.getElementById('reportContent');
+      document.getElementById('reportTitle').textContent = 'Cashier Performance Report';
+      showLoading(container);
+      
+      try {
+        const res = await API.get('/reports/cashiers');
+        const cashiers = res.data;
+        
+        container.innerHTML = `
+          <table>
+            <thead>
+              <tr><th>Cashier</th><th>Role</th><th>Orders</th><th>Total Sales</th><th>Avg Order</th></tr>
+            </thead>
+            <tbody>
+              ${cashiers.map(c => `
+                <tr>
+                  <td>${escapeHtml(c.full_name)}</td>
+                  <td>${c.role}</td>
+                  <td>${c.total_orders || 0}</td>
+                  <td>${formatCurrency(c.total_sales || 0)}</td>
+                  <td>${formatCurrency(c.avg_order_value || 0)}</td>
+                </tr>
+              `).join('') || '<tr><td colspan="5">No data</td></tr>'}
+            </tbody>
+          </table>
+        `;
+      } catch (e) {
+        container.innerHTML = '<p class="text-danger">Error loading report</p>';
+      }
+    }
+  </script>
+</body>
+</html>

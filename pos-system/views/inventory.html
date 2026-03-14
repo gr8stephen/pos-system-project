@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inventory - WebPOS</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+</head>
+<body>
+  <div class="dashboard-layout">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-logo">Web<span>POS</span></div>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-section">
+          <div class="nav-section-title">Main</div>
+          <a href="/dashboard" class="nav-item"><span class="nav-item-icon">📊</span><span>Dashboard</span></a>
+          <a href="/cashier" class="nav-item"><span class="nav-item-icon">💰</span><span>POS Screen</span></a>
+        </div>
+        <div class="nav-section">
+          <div class="nav-section-title">Management</div>
+          <a href="/products" class="nav-item"><span class="nav-item-icon">📦</span><span>Products</span></a>
+          <a href="/customers" class="nav-item"><span class="nav-item-icon">👥</span><span>Customers</span></a>
+          <a href="/inventory" class="nav-item active"><span class="nav-item-icon">📋</span><span>Inventory</span></a>
+          <a href="/reports" class="nav-item"><span class="nav-item-icon">📈</span><span>Reports</span></a>
+        </div>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="user-info">
+          <div class="user-avatar" id="userInitials">AD</div>
+          <div class="user-details">
+            <div class="user-name" id="userName">Admin</div>
+            <div class="user-role" id="userRole">Administrator</div>
+          </div>
+        </div>
+        <button class="btn btn-secondary btn-sm btn-block" id="logoutBtn">Logout</button>
+      </div>
+    </aside>
+    
+    <main class="main-content">
+      <header class="main-header">
+        <h1 class="header-title">Inventory</h1>
+      </header>
+      <div class="main-body">
+        <div class="stats-grid" id="inventoryStats">
+          <div class="stat-card">
+            <div class="stat-card-value" id="totalProducts">-</div>
+            <div class="stat-card-label">Total Products</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card-value" id="totalUnits">-</div>
+            <div class="stat-card-label">Total Units</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card-value" id="lowStockCount">-</div>
+            <div class="stat-card-label">Low Stock</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card-value" id="outOfStockCount">-</div>
+            <div class="stat-card-label">Out of Stock</div>
+          </div>
+        </div>
+        
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Low Stock Products</h3>
+            <button class="btn btn-primary" onclick="showModal('adjustModal')">Adjust Stock</button>
+          </div>
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Category</th>
+                  <th>Current Stock</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="lowStockTable">
+                <tr><td colspan="4"><div class="loading"><div class="spinner"></div></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        
+        <div class="card mt-3">
+          <div class="card-header">
+            <h3 class="card-title">Recent Inventory Changes</h3>
+          </div>
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Product</th>
+                  <th>Operation</th>
+                  <th>Quantity</th>
+                  <th>User</th>
+                </tr>
+              </thead>
+              <tbody id="inventoryHistory">
+                <tr><td colspan="5"><div class="loading"><div class="spinner"></div></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+  
+  <!-- Adjust Stock Modal -->
+  <div class="modal-overlay" id="adjustModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title">Adjust Stock</h3>
+        <button class="modal-close" onclick="hideModal('adjustModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="adjustForm">
+          <div class="form-group">
+            <label>Product *</label>
+            <select id="adjustProduct" class="form-control" required></select>
+          </div>
+          <div class="form-group">
+            <label>Quantity Change *</label>
+            <input type="number" id="adjustQuantity" class="form-control" placeholder="e.g. 10 or -5" required>
+            <small class="text-secondary">Use positive numbers to add stock, negative to remove</small>
+          </div>
+          <div class="form-group">
+            <label>Reason</label>
+            <input type="text" id="adjustReason" class="form-control" placeholder="Reason for adjustment">
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="hideModal('adjustModal')">Cancel</button>
+        <button class="btn btn-primary" onclick="adjustStock()">Adjust</button>
+      </div>
+    </div>
+  </div>
+  
+  <script src="/js/main.js"></script>
+  <script src="/js/auth.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      await checkAuth();
+      loadInventorySummary();
+      loadLowStock();
+      loadInventoryHistory();
+    });
+    
+    async function loadInventorySummary() {
+      try {
+        const res = await API.get('/inventory/summary');
+        const data = res.data;
+        document.getElementById('totalProducts').textContent = data.total_products || 0;
+        document.getElementById('totalUnits').textContent = data.total_units || 0;
+        document.getElementById('lowStockCount').textContent = data.low_stock_count || 0;
+        document.getElementById('outOfStockCount').textContent = data.out_of_stock_count || 0;
+      } catch (e) { console.error(e); }
+    }
+    
+    async function loadLowStock() {
+      try {
+        const res = await API.get('/inventory/low-stock?threshold=10');
+        const products = res.data;
+        const tbody = document.getElementById('lowStockTable');
+        
+        if (products.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="4" class="text-center">No low stock products</td></tr>';
+          return;
+        }
+        
+        tbody.innerHTML = products.map(p => `
+          <tr>
+            <td>${escapeHtml(p.product_name)}</td>
+            <td>${p.category}</td>
+            <td>${p.quantity}</td>
+            <td><span class="badge ${p.quantity === 0 ? 'badge-danger' : 'badge-warning'}">${p.quantity === 0 ? 'Out of Stock' : 'Low Stock'}</span></td>
+          </tr>
+        `).join('');
+      } catch (e) { console.error(e); }
+    }
+    
+    async function loadInventoryHistory() {
+      try {
+        const res = await API.get('/inventory/recent?limit=20');
+        const history = res.data;
+        const tbody = document.getElementById('inventoryHistory');
+        
+        if (history.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="5" class="text-center">No inventory changes</td></tr>';
+          return;
+        }
+        
+        tbody.innerHTML = history.map(h => `
+          <tr>
+            <td>${formatDateTime(h.created_at)}</td>
+            <td>${escapeHtml(h.product_name)}</td>
+            <td><span class="badge badge-${h.operation_type === 'add' ? 'success' : h.operation_type === 'remove' ? 'danger' : 'primary'}">${h.operation_type}</span></td>
+            <td>${h.quantity_change > 0 ? '+' : ''}${h.quantity_change}</td>
+            <td>${escapeHtml(h.user_name)}</td>
+          </tr>
+        `).join('');
+      } catch (e) { console.error(e); }
+    }
+    
+    async function adjustStock() {
+      const productId = document.getElementById('adjustProduct').value;
+      const quantity = parseInt(document.getElementById('adjustQuantity').value);
+      const reason = document.getElementById('adjustReason').value;
+      
+      if (!productId || isNaN(quantity)) {
+        return showAlert('Please fill all required fields', 'error');
+      }
+      
+      try {
+        await API.post('/inventory/adjust', { product_id: productId, quantity_change: quantity, reason });
+        showAlert('Stock adjusted successfully', 'success');
+        hideModal('adjustModal');
+        document.getElementById('adjustForm').reset();
+        loadInventorySummary();
+        loadLowStock();
+        loadInventoryHistory();
+      } catch (e) {
+        showAlert(e.message, 'error');
+      }
+    }
+  </script>
+</body>
+</html>
