@@ -22,33 +22,36 @@ async function loadDashboardStats() {
       API.get('/inventory/summary')
     ]);
     
+    const totalSales = todaySales.data?.total_sales || todaySales.data?.total || 0;
+    const totalOrders = todaySales.data?.total_orders || 0;
+    
     statsContainer.innerHTML = `
       <div class="stat-card">
         <div class="stat-card-icon blue">
           <span>💰</span>
         </div>
-        <div class="stat-card-value">${formatCurrency(todaySales.data.total_sales)}</div>
+        <div class="stat-card-value">${formatCurrency(totalSales)}</div>
         <div class="stat-card-label">Today's Sales</div>
       </div>
       <div class="stat-card">
         <div class="stat-card-icon green">
           <span>📦</span>
         </div>
-        <div class="stat-card-value">${todaySales.data.total_orders}</div>
+        <div class="stat-card-value">${totalOrders}</div>
         <div class="stat-card-label">Orders Today</div>
       </div>
       <div class="stat-card">
         <div class="stat-card-icon orange">
           <span>📊</span>
         </div>
-        <div class="stat-card-value">${inventorySummary.data.total_products || 0}</div>
+        <div class="stat-card-value">${inventorySummary.data?.total_products || inventorySummary.data?.total || 0}</div>
         <div class="stat-card-label">Total Products</div>
       </div>
       <div class="stat-card">
         <div class="stat-card-icon red">
           <span>⚠️</span>
         </div>
-        <div class="stat-card-value">${inventorySummary.data.low_stock_count || 0}</div>
+        <div class="stat-card-value">${inventorySummary.data?.low_stock_count || 0}</div>
         <div class="stat-card-label">Low Stock Items</div>
       </div>
     `;
@@ -65,9 +68,9 @@ async function loadRecentSales() {
   
   try {
     const response = await API.get('/sales?limit=5');
-    const sales = response.data;
+    const sales = response.data.sales || response.data;
     
-    if (sales.length === 0) {
+    if (!sales || sales.length === 0) {
       salesContainer.innerHTML = '<p class="text-secondary">No recent sales</p>';
       return;
     }
@@ -99,9 +102,9 @@ async function loadLowStock() {
   
   try {
     const response = await API.get('/inventory/low-stock?threshold=10');
-    const products = response.data;
+    const products = response.data.products || response.data;
     
-    if (products.length === 0) {
+    if (!products || products.length === 0) {
       lowStockContainer.innerHTML = '<p class="text-secondary">All products are well stocked</p>';
       return;
     }

@@ -30,21 +30,25 @@
         
         <div class="nav-section">
           <div class="nav-section-title">Management</div>
-          <a href="/products" class="nav-item">
+          <a href="/products" class="nav-item nav-products">
             <span class="nav-item-icon">📦</span>
             <span>Products</span>
           </a>
-          <a href="/customers" class="nav-item">
+          <a href="/customers" class="nav-item nav-customers">
             <span class="nav-item-icon">👥</span>
             <span>Customers</span>
           </a>
-          <a href="/inventory" class="nav-item">
+          <a href="/inventory" class="nav-item nav-inventory">
             <span class="nav-item-icon">📋</span>
             <span>Inventory</span>
           </a>
-          <a href="/reports" class="nav-item">
+          <a href="/reports" class="nav-item nav-reports">
             <span class="nav-item-icon">📈</span>
             <span>Reports</span>
+          </a>
+          <a href="/users" class="nav-item nav-users">
+            <span class="nav-item-icon">👤</span>
+            <span>Users</span>
           </a>
         </div>
       </nav>
@@ -140,6 +144,38 @@
   <script src="/js/auth.js"></script>
   <script src="/js/dashboard.js"></script>
   <script>
+    // Role-based menu visibility
+    document.addEventListener('DOMContentLoaded', async () => {
+      await checkAuth();
+      
+      const userRole = localStorage.getItem('userRole') || 'cashier';
+      
+      // Show/hide menu items based on role
+      // Products - all roles
+      // Customers - all roles
+      // Inventory - manager, admin only
+      // Reports - manager, admin only  
+      // Users - admin only
+      
+      const navProducts = document.querySelector('.nav-products');
+      const navCustomers = document.querySelector('.nav-customers');
+      const navInventory = document.querySelector('.nav-inventory');
+      const navReports = document.querySelector('.nav-reports');
+      const navUsers = document.querySelector('.nav-users');
+      
+      if (userRole === 'cashier') {
+        // Cashiers see: Dashboard, POS, Products, Customers
+        if (navInventory) navInventory.style.display = 'none';
+        if (navReports) navReports.style.display = 'none';
+        if (navUsers) navUsers.style.display = 'none';
+      } else if (userRole === 'manager') {
+        // Managers see: Dashboard, POS, Products, Customers, Inventory
+        if (navReports) navReports.style.display = 'none';
+        if (navUsers) navUsers.style.display = 'none';
+      }
+      // Admin sees everything
+    });
+    
     document.getElementById('currentDate').textContent = new Date().toLocaleDateString('en-US', { 
       weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' 
     });

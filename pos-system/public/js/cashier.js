@@ -5,12 +5,20 @@ let products = [];
 let currentCustomer = null;
 let selectedCategory = null;
 let selectedPaymentMethod = 'cash';
-let currentSaleData = null; // Store current sale data for receipt
+let currentSaleData = null;
+let currentPaymentReference = null;
 
 const TAX_RATE = 0.1;
 const STORE_NAME = 'SmartPOS Store';
 const STORE_ADDRESS = '123 Market Street, Accra';
 const STORE_PHONE = '+233 20 123 4567';
+
+// Generate unique receipt ID
+function generateReceiptId() {
+  const timestamp = Date.now().toString(36).toUpperCase();
+  const random = Math.random().toString(36).substring(2, 6).toUpperCase();
+  return `RCP-${timestamp}-${random}`;
+}
 
 document.addEventListener('DOMContentLoaded', async () => {
   const isAuthenticated = await checkAuth();
@@ -23,6 +31,13 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Setup event listeners
   setupEventListeners();
   
+  // Initialize payment method UI
+  const paymentMethodSelect = document.getElementById('paymentMethod');
+  if (paymentMethodSelect) {
+    selectedPaymentMethod = paymentMethodSelect.value;
+    updatePaymentMethodUI();
+  }
+  
   // Focus barcode input
   const barcodeInput = document.getElementById('barcodeInput');
   if (barcodeInput) {
@@ -30,19 +45,43 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 });
 
+// Update payment method UI based on selected method
+function updatePaymentMethodUI() {
+  const amountPaidInput = document.getElementById('amountPaid');
+  const quickCashDiv = document.querySelector('.quick-cash');
+  
+  if (selectedPaymentMethod === 'cash') {
+    if (amountPaidInput) amountPaidInput.style.display = 'block';
+    if (quickCashDiv) quickCashDiv.style.display = 'flex';
+  } else {
+    if (amountPaidInput) amountPaidInput.style.display = 'none';
+    if (quickCashDiv) quickCashDiv.style.display = 'none';
+  }
+}
+
 // Load products
 async function loadProducts() {
   const productGrid = document.getElementById('productGrid');
   if (!productGrid) return;
   
   try {
+    console.log('Loading products from /products...');
     // Load all products without pagination for POS
     const response = await API.get('/products?page=1&limit=1000');
+    console.log('Products API response:', response);
+    
+    if (!response.success) {
+      console.error('API returned error:', response.message);
+      showAlert('Error: ' + response.message, 'error');
+      return;
+    }
+    
     products = response.data.products || response.data;
+    console.log('Products loaded:', products.length);
     renderProducts(products);
   } catch (error) {
     console.error('Error loading products:', error);
-    showAlert('Error loading products', 'error');
+    showAlert('Error loading products: ' + error.message, 'error');
   }
 }
 
@@ -235,7 +274,7 @@ function updateCartSummary() {
   document.getElementById('tax').textContent = formatCurrency(tax);
   document.getElementById('total').textContent = formatCurrency(total);
   
-  return total;
+  return { subtotal, tax, total };
 }
 
 // Complete sale - called by PAY NOW button
@@ -244,24 +283,34 @@ async function completeSale() {
     showAlert('Cart is empty', 'warning');
     return;
   }
-  
-  const total = updateCartSummary();
+
+  const cartTotals = updateCartSummary();
+  const total = cartTotals.total;
+  const subtotal = cartTotals.subtotal;
+  const tax = cartTotals.tax;
+  const discountAmount = parseFloat(document.getElementById('discountInput')?.value) || 0;
+
+  // Handle Card and Mobile Money payments via Paystack
+  if (selectedPaymentMethod === 'card' || selectedPaymentMethod === 'mobile_money') {
+    await processPaystackPayment(cartTotals, discountAmount);
+    return;
+  }
+
+  // Handle Cash payments (existing logic)
   const amountPaid = parseFloat(document.getElementById('amountPaid')?.value) || 0;
   
   if (amountPaid < total) {
     showAlert('Insufficient payment amount. Please enter amount greater than or equal to total.', 'warning');
     return;
   }
-  
+
   const submitBtn = document.getElementById('payBtn');
   if (submitBtn) {
     submitBtn.disabled = true;
     submitBtn.textContent = 'Processing...';
   }
-  
+
   try {
-    const discountAmount = parseFloat(document.getElementById('discountInput')?.value) || 0;
-    
     const response = await API.post('/sales', {
       items: cart,
       customer_id: currentCustomer?.customer_id || null,
@@ -271,14 +320,15 @@ async function completeSale() {
     });
     
     if (response.success) {
-      // Store sale data for receipt
       const change = amountPaid - total;
+      const receiptId = generateReceiptId();
       currentSaleData = {
+        receipt_id: receiptId,
         sale_id: response.data.sale_id,
         items: [...cart],
-        subtotal: total - (total * TAX_RATE / (1 + TAX_RATE)),
+        subtotal: subtotal,
         discount: discountAmount,
-        tax: total * TAX_RATE / (1 + TAX_RATE),
+        tax: tax,
         total: total,
         payment_method: selectedPaymentMethod,
         amount_paid: amountPaid,
@@ -286,20 +336,15 @@ async function completeSale() {
         sale_date: new Date()
       };
       
-      // Store last sale ID
       localStorage.setItem('lastSaleId', response.data.sale_id);
       
       showAlert(`Payment successful! Change: ${formatCurrency(change)}`, 'success');
-      
-      // Show receipt modal
       showReceiptModal(currentSaleData);
       
-      // Clear cart
       cart = [];
       currentCustomer = null;
       renderCart();
       
-      // Reset form
       document.getElementById('amountPaid').value = '';
       document.getElementById('discountInput').value = '';
       updateCartSummary();
@@ -309,9 +354,132 @@ async function completeSale() {
   } finally {
     if (submitBtn) {
       submitBtn.disabled = false;
-      submitBtn.textContent = '💰 PAY NOW';
+      submitBtn.textContent = '✓ COMPLETE SALE';
     }
   }
+}
+
+// Process Paystack payment for card or mobile money
+async function processPaystackPayment(cartTotals, discountAmount) {
+  const submitBtn = document.getElementById('payBtn');
+  
+  const { subtotal, tax, total } = cartTotals;
+  
+  // Get customer email (for demo, use a placeholder)
+  const customerEmail = 'customer@example.com';
+  
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Initializing Payment...';
+  }
+
+  try {
+    // Initialize Paystack payment
+    const initResponse = await API.post('/payment/initialize', {
+      email: customerEmail,
+      amount: total,
+      currency: 'GHS',
+      metadata: {
+        cartItems: cart,
+        discountAmount: discountAmount,
+        paymentMethod: selectedPaymentMethod
+      }
+    });
+
+    if (!initResponse.success) {
+      throw new Error(initResponse.message || 'Failed to initialize payment');
+    }
+
+    currentPaymentReference = initResponse.data.reference;
+
+    // Open Paystack checkout in a popup/modal
+    const paymentWindow = window.open(
+      initResponse.data.authorizationUrl,
+      'PaystackPayment',
+      'width=600,height=700,scrollbars=yes'
+    );
+
+    // Poll for payment verification
+    const paymentVerified = await pollPaymentVerification(initResponse.data.reference);
+
+    if (paymentVerified) {
+      // Complete the sale after successful payment
+      const response = await API.post('/sales', {
+        items: cart,
+        customer_id: currentCustomer?.customer_id || null,
+        payment_method: selectedPaymentMethod,
+        amount_paid: total,
+        discount_amount: discountAmount,
+        paystack_reference: initResponse.data.reference
+      });
+
+      if (response.success) {
+        const receiptId = generateReceiptId();
+        currentSaleData = {
+          receipt_id: receiptId,
+          sale_id: response.data.sale_id,
+          items: [...cart],
+          subtotal: subtotal,
+          discount: discountAmount,
+          tax: tax,
+          total: total,
+          payment_method: selectedPaymentMethod,
+          amount_paid: total,
+          change: 0,
+          sale_date: new Date()
+        };
+
+        localStorage.setItem('lastSaleId', response.data.sale_id);
+        
+        showAlert('Payment successful!', 'success');
+        showReceiptModal(currentSaleData);
+        
+        cart = [];
+        currentCustomer = null;
+        renderCart();
+        
+        document.getElementById('discountInput').value = '';
+        updateCartSummary();
+      }
+    }
+  } catch (error) {
+    showAlert(error.message || 'Payment failed. Please try again.', 'error');
+  } finally {
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = '✓ COMPLETE SALE';
+    }
+  }
+}
+
+// Poll for payment verification
+async function pollPaymentVerification(reference, maxAttempts = 30) {
+  let attempts = 0;
+  
+  return new Promise((resolve) => {
+    const pollInterval = setInterval(async () => {
+      attempts++;
+      
+      try {
+        const verifyResponse = await API.post('/payment/verify', { reference });
+        
+        if (verifyResponse.success && verifyResponse.data.verified) {
+          clearInterval(pollInterval);
+          resolve(true);
+          return;
+        }
+        
+        // Check if payment window was closed
+        if (attempts >= maxAttempts) {
+          clearInterval(pollInterval);
+          showAlert('Payment verification timeout. Please check your payment status.', 'warning');
+          resolve(false);
+        }
+      } catch (error) {
+        console.error('Payment verification error:', error);
+      }
+    }, 2000);
+  });
 }
 
 // Show receipt modal
@@ -333,7 +501,7 @@ function showReceiptModal(saleData) {
       
       <div class="receipt-info">
         <div>Date: ${formatDateTime(saleData.sale_date)}</div>
-        <div>Receipt #: ${saleData.sale_id}</div>
+        <div>Receipt #: ${saleData.receipt_id || saleData.sale_id}</div>
         <div>Cashier: ${localStorage.getItem('userName') || 'Cashier'}</div>
       </div>
       
@@ -478,8 +646,76 @@ function startNewSale() {
   }
 }
 
+// Download receipt as PDF
+function downloadReceiptAsPDF() {
+  const receiptContent = document.getElementById('receiptPreview').innerHTML;
+  const saleData = currentSaleData;
+  
+  // Create a new window with print-friendly content for PDF
+  const printWindow = window.open('', '_blank', 'width=400,height=600');
+  
+  printWindow.document.write(`
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <title>Receipt - ${saleData.receipt_id || saleData.sale_id}</title>
+      <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+          font-family: 'Courier New', monospace; 
+          padding: 15px;
+          width: 280px;
+          margin: 0 auto;
+          font-size: 12px;
+        }
+        .pos-receipt { width: 100%; }
+        .receipt-header { text-align: center; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px dashed #333; }
+        .store-logo { font-size: 36px; }
+        .store-name { font-size: 18px; font-weight: bold; margin: 5px 0; }
+        .store-address, .store-phone { font-size: 10px; color: #666; }
+        .receipt-info { margin: 10px 0; font-size: 10px; }
+        .receipt-divider { border-top: 1px dashed #999; margin: 12px 0; }
+        .receipt-item { margin: 6px 0; }
+        .item-name { font-weight: bold; font-size: 11px; }
+        .item-details { display: flex; justify-content: space-between; font-size: 10px; margin-top: 2px; }
+        .receipt-totals, .receipt-payment { margin-top: 12px; }
+        .total-row { display: flex; justify-content: space-between; margin: 4px 0; }
+        .grand-total { font-size: 14px; font-weight: bold; border-top: 2px solid #333; padding-top: 8px; margin-top: 8px; }
+        .change { font-weight: bold; color: #10B981; }
+        .discount { color: #e74c3c; }
+        .receipt-footer { text-align: center; margin-top: 20px; padding-top: 10px; border-top: 1px dashed #333; }
+        .thank-you { font-weight: bold; font-size: 12px; }
+        .come-again { font-size: 10px; color: #666; margin-top: 5px; }
+        @media print {
+          body { width: 280px; margin: 0; }
+          @page { size: 80mm; margin: 0; }
+        }
+      </style>
+    </head>
+    <body>
+      ${receiptContent}
+    </body>
+    </html>
+  `);
+  printWindow.document.close();
+  
+  // Trigger print dialog for PDF save
+  printWindow.onload = function() {
+    printWindow.focus();
+    setTimeout(() => {
+      printWindow.print();
+    }, 250);
+  };
+}
+
 // Print last receipt - called by PRINT RECEIPT button
 async function printLastReceipt() {
+  // If there's a current sale data, show the modal with that data
+  if (currentSaleData) {
+    showReceiptModal(currentSaleData);
+    return;
+  }
+  
   let lastSaleId = localStorage.getItem('lastSaleId');
   
   // If no stored ID, try to get from API
@@ -546,7 +782,7 @@ function setupEventListeners() {
   // Discount input
   const discountInput = document.getElementById('discountInput');
   if (discountInput) {
-    discountInput.addEventListener('input', updateCartSummary);
+    discountInput.addEventListener('input', () => updateCartSummary());
   }
   
   // Payment method dropdown
@@ -554,13 +790,25 @@ function setupEventListeners() {
   if (paymentMethodSelect) {
     paymentMethodSelect.addEventListener('change', (e) => {
       selectedPaymentMethod = e.target.value;
+      
+      // Show/hide amount paid field based on payment method
+      const amountPaidInput = document.getElementById('amountPaid');
+      const quickCashDiv = document.querySelector('.quick-cash');
+      
+      if (selectedPaymentMethod === 'cash') {
+        if (amountPaidInput) amountPaidInput.style.display = 'block';
+        if (quickCashDiv) quickCashDiv.style.display = 'flex';
+      } else {
+        if (amountPaidInput) amountPaidInput.style.display = 'none';
+        if (quickCashDiv) quickCashDiv.style.display = 'none';
+      }
     });
   }
   
   // Quick cash buttons
   document.querySelectorAll('.quick-cash-btn').forEach(btn => {
     btn.addEventListener('click', () => {
-      const total = updateCartSummary();
+      const { total } = updateCartSummary();
       const cash = parseFloat(btn.dataset.cash);
       document.getElementById('amountPaid').value = cash >= total ? cash : total;
     });
@@ -606,3 +854,7 @@ window.showReceiptModal = showReceiptModal;
 window.closeReceiptModal = closeReceiptModal;
 window.printReceipt = printReceipt;
 window.startNewSale = startNewSale;
+window.downloadReceiptAsPDF = downloadReceiptAsPDF;
+window.processPaystackPayment = processPaystackPayment;
+window.pollPaymentVerification = pollPaymentVerification;
+window.updatePaymentMethodUI = updatePaymentMethodUI;

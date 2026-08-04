@@ -14,7 +14,8 @@ exports.createSale = async (req, res) => {
       amount_paid, 
       discount_amount = 0,
       discount_percentage = 0,
-      notes 
+      notes,
+      paystack_reference 
     } = req.body;
     
     if (!items || items.length === 0) {
@@ -58,7 +59,8 @@ exports.createSale = async (req, res) => {
       discount_amount: parseFloat(discount_amount),
       discount_percentage: parseFloat(discount_percentage),
       tax_rate: TAX_RATE,
-      notes
+      notes,
+      paystack_reference
     });
     
     res.status(201).json({

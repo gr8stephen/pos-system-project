@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>User Management - SmartPOS</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    .users-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+    
+    .btn-add-user {
+      background: #10b981;
+      color: white;
+      padding: 12px 20px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s;
+    }
+    
+    .btn-add-user:hover {
+      background: #059669;
+      transform: translateY(-1px);
+    }
+    
+    .user-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    
+    .user-table th,
+    .user-table td {
+      padding: 14px 16px;
+      text-align: left;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    
+    .user-table th {
+      background: #f8fafc;
+      font-weight: 600;
+      color: #374151;
+      font-size: 13px;
+      text-transform: uppercase;
+    }
+    
+    .user-table tr:hover {
+      background: #f8fafc;
+    }
+    
+    .role-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: capitalize;
+    }
+    
+    .role-badge.admin {
+      background: #fef3c7;
+      color: #92400e;
+    }
+    
+    .role-badge.manager {
+      background: #dbeafe;
+      color: #1e40af;
+    }
+    
+    .role-badge.cashier {
+      background: #d1fae5;
+      color: #065f46;
+    }
+    
+    .action-btns {
+      display: flex;
+      gap: 8px;
+    }
+    
+    .btn-icon {
+      width: 32px;
+      height: 32px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+    
+    .btn-edit {
+      background: #3b82f6;
+      color: white;
+    }
+    
+    .btn-edit:hover {
+      background: #1d4ed8;
+    }
+    
+    .btn-delete {
+      background: #ef4444;
+      color: white;
+    }
+    
+    .btn-delete:hover {
+      background: #dc2626;
+    }
+    
+    /* Modal Styles */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.2s;
+    }
+    
+    .modal-overlay.active {
+      opacity: 1;
+      visibility: visible;
+    }
+    
+    .modal-content {
+      background: white;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 480px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+      transform: scale(0.9);
+      transition: all 0.2s;
+    }
+    
+    .modal-overlay.active .modal-content {
+      transform: scale(1);
+    }
+    
+    .modal-header {
+      padding: 20px 24px;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    
+    .modal-header h3 {
+      font-size: 18px;
+      font-weight: 600;
+      color: #1e293b;
+    }
+    
+    .modal-close {
+      background: none;
+      border: none;
+      font-size: 24px;
+      color: #64748b;
+      cursor: pointer;
+      padding: 0;
+      line-height: 1;
+    }
+    
+    .modal-close:hover {
+      color: #1e293b;
+    }
+    
+    .modal-body {
+      padding: 24px;
+    }
+    
+    .modal-footer {
+      padding: 16px 24px;
+      border-top: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: flex-end;
+      gap: 12px;
+    }
+    
+    .form-row {
+      margin-bottom: 16px;
+    }
+    
+    .form-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      color: #374151;
+      margin-bottom: 6px;
+    }
+    
+    .form-input,
+    .form-select {
+      width: 100%;
+      padding: 10px 14px;
+      border: 2px solid #e2e8f0;
+      border-radius: 8px;
+      font-size: 14px;
+      transition: all 0.2s;
+    }
+    
+    .form-input:focus,
+    .form-select:focus {
+      outline: none;
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+    
+    .btn-secondary {
+      background: #f1f5f9;
+      color: #475569;
+      padding: 10px 20px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    
+    .btn-secondary:hover {
+      background: #e2e8f0;
+    }
+    
+    .btn-primary {
+      background: #3b82f6;
+      color: white;
+      padding: 10px 20px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    
+    .btn-primary:hover {
+      background: #1d4ed8;
+    }
+  </style>
+</head>
+<body>
+  <div class="dashboard-layout">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-logo">Smart<span>POS</span></div>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-section">
+          <div class="nav-section-title">Main</div>
+          <a href="/dashboard" class="nav-item"><span class="nav-item-icon">📊</span><span>Dashboard</span></a>
+          <a href="/cashier" class="nav-item"><span class="nav-item-icon">💰</span><span>POS Screen</span></a>
+        </div>
+        <div class="nav-section">
+          <div class="nav-section-title">Management</div>
+          <a href="/products" class="nav-item"><span class="nav-item-icon">📦</span><span>Products</span></a>
+          <a href="/customers" class="nav-item"><span class="nav-item-icon">👥</span><span>Customers</span></a>
+          <a href="/inventory" class="nav-item"><span class="nav-item-icon">📋</span><span>Inventory</span></a>
+          <a href="/reports" class="nav-item"><span class="nav-item-icon">📈</span><span>Reports</span></a>
+          <a href="/users" class="nav-item active"><span class="nav-item-icon">👤</span><span>Users</span></a>
+        </div>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="user-info">
+          <div class="user-avatar" id="userInitials">AD</div>
+          <div class="user-details">
+            <div class="user-name" id="userName">Admin</div>
+            <div class="user-role" id="userRole">Administrator</div>
+          </div>
+        </div>
+        <button class="btn btn-secondary btn-sm btn-block" id="logoutBtn">Logout</button>
+      </div>
+    </aside>
+    
+    <main class="main-content">
+      <header class="main-header">
+        <h1 class="header-title">User Management</h1>
+      </header>
+      <div class="main-body">
+        <div class="users-header">
+          <div>
+            <h2 style="font-size: 20px; color: #1e293b;">System Users</h2>
+            <p style="color: #64748b; font-size: 14px;">Manage user accounts and roles</p>
+          </div>
+          <button class="btn-add-user" onclick="openModal()">
+            <i class="fas fa-plus"></i>
+            Add User
+          </button>
+        </div>
+        
+        <div class="card">
+          <table class="user-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Username</th>
+                <th>Full Name</th>
+                <th>Role</th>
+                <th>Created</th>
+                <th>Last Login</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="usersTableBody">
+              <tr>
+                <td colspan="7" style="text-align: center; padding: 40px;">
+                  <div class="spinner"></div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+  
+  <!-- Add/Edit User Modal -->
+  <div class="modal-overlay" id="userModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="modalTitle">Add New User</h3>
+        <button class="modal-close" onclick="closeModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="userForm">
+          <input type="hidden" id="userId">
+          <div class="form-row">
+            <label class="form-label" for="username">Username</label>
+            <input type="text" id="username" class="form-input" placeholder="Enter username" required>
+          </div>
+          <div class="form-row">
+            <label class="form-label" for="fullName">Full Name</label>
+            <input type="text" id="fullName" class="form-input" placeholder="Enter full name" required>
+          </div>
+          <div class="form-row">
+            <label class="form-label" for="role">Role</label>
+            <select id="role" class="form-select" required>
+              <option value="">Select role</option>
+              <option value="admin">Administrator</option>
+              <option value="manager">Manager</option>
+              <option value="cashier">Cashier</option>
+            </select>
+          </div>
+          <div class="form-row" id="passwordRow">
+            <label class="form-label" for="password">Password</label>
+            <input type="password" id="password" class="form-input" placeholder="Enter password">
+            <small style="color: #64748b; font-size: 12px;">Leave blank to keep current password when editing</small>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" onclick="closeModal()">Cancel</button>
+        <button class="btn-primary" onclick="saveUser()">Save User</button>
+      </div>
+    </div>
+  </div>
+  
+  <script src="/js/main.js"></script>
+  <script src="/js/auth.js"></script>
+  <script>
+    // Check authentication and role
+    document.addEventListener('DOMContentLoaded', async () => {
+      await checkAuth();
+      
+      // Check if user is admin
+      const userRole = localStorage.getItem('userRole');
+      if (userRole !== 'admin') {
+        window.location.href = '/dashboard';
+        return;
+      }
+      
+      loadUsers();
+    });
+    
+    async function loadUsers() {
+      const tbody = document.getElementById('usersTableBody');
+      
+      try {
+        const res = await API.get('/users');
+        const users = res.data;
+        
+        if (users.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 40px; color: #64748b;">No users found</td></tr>';
+          return;
+        }
+        
+        tbody.innerHTML = users.map(user => `
+          <tr>
+            <td>${user.user_id}</td>
+            <td><strong>${escapeHtml(user.username)}</strong></td>
+            <td>${escapeHtml(user.full_name)}</td>
+            <td><span class="role-badge ${user.role}">${user.role}</span></td>
+            <td>${formatDate(user.created_at)}</td>
+            <td>${user.last_login ? formatDate(user.last_login) : 'Never'}</td>
+            <td class="action-btns">
+              <button class="btn-icon btn-edit" onclick="editUser(${user.user_id}, '${escapeHtml(user.username)}', '${escapeHtml(user.full_name)}', '${user.role}')">
+                <i class="fas fa-edit"></i>
+              </button>
+              <button class="btn-icon btn-delete" onclick="deleteUser(${user.user_id}, '${escapeHtml(user.username)}')">
+                <i class="fas fa-trash"></i>
+              </button>
+            </td>
+          </tr>
+        `).join('');
+      } catch (error) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; padding: 40px; color: #ef4444;">Error loading users: ${error.message}</td></tr>`;
+      }
+    }
+    
+    function openModal(userId = null) {
+      document.getElementById('userModal').classList.add('active');
+      document.getElementById('modalTitle').textContent = userId ? 'Edit User' : 'Add New User';
+      document.getElementById('passwordRow').style.display = userId ? 'block' : 'block';
+      document.getElementById('password').required = !userId;
+    }
+    
+    function closeModal() {
+      document.getElementById('userModal').classList.remove('active');
+      document.getElementById('userForm').reset();
+      document.getElementById('userId').value = '';
+    }
+    
+    function editUser(userId, username, fullName, role) {
+      document.getElementById('userId').value = userId;
+      document.getElementById('username').value = username;
+      document.getElementById('fullName').value = fullName;
+      document.getElementById('role').value = role;
+      document.getElementById('password').required = false;
+      openModal(userId);
+    }
+    
+    async function saveUser() {
+      const userId = document.getElementById('userId').value;
+      const username = document.getElementById('username').value;
+      const fullName = document.getElementById('fullName').value;
+      const role = document.getElementById('role').value;
+      const password = document.getElementById('password').value;
+      
+      if (!username || !fullName || !role) {
+        alert('Please fill in all required fields');
+        return;
+      }
+      
+      try {
+        let res;
+        if (userId) {
+          // Update existing user
+          const data = { full_name: fullName, role };
+          if (password) data.password = password;
+          res = await API.put(`/users/${userId}`, data);
+        } else {
+          // Create new user
+          res = await API.post('/users', { username, full_name: fullName, role, password });
+        }
+        
+        if (res.success) {
+          closeModal();
+          loadUsers();
+          alert(res.message);
+        } else {
+          alert(res.message);
+        }
+      } catch (error) {
+        alert('Error saving user: ' + error.message);
+      }
+    }
+    
+    async function deleteUser(userId, username) {
+      if (!confirm(`Are you sure you want to delete user "${username}"?`)) {
+        return;
+      }
+      
+      try {
+        const res = await API.delete(`/users/${userId}`);
+        if (res.success) {
+          loadUsers();
+          alert(res.message);
+        } else {
+          alert(res.message);
+        }
+      } catch (error) {
+        alert('Error deleting user: ' + error.message);
+      }
+    }
+  </script>
+</body>
+</html>

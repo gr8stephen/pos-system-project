@@ -51,6 +51,16 @@ const initDatabase = async () => {
       console.log('Admin user already exists');
     }
 
+    // Add paystack_reference column to sales table if it doesn't exist
+    try {
+      await connection.query('ALTER TABLE sales ADD COLUMN paystack_reference VARCHAR(100) AFTER notes');
+      console.log('Added paystack_reference column to sales table');
+    } catch (e) {
+      if (e.message.includes('Duplicate column')) {
+        console.log('paystack_reference column already exists');
+      }
+    }
+
     // Check if there are sample products
     const [products] = await connection.execute('SELECT COUNT(*) as count FROM products');
     

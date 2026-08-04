@@ -87,17 +87,18 @@
         
         <input type="number" id="amountPaid" class="form-control" placeholder="Amount paid" min="0" step="0.01" style="padding: 15px; font-size: 16px;">
         
-        <!-- PAY Button -->
-        <button class="pay-btn" id="payBtn" style="background: #10B981; color: white; padding: 18px; font-size: 18px; font-weight: bold; border: none; border-radius: 8px; cursor: pointer;">
-          💰 PAY NOW
+        <!-- Complete Sale Button -->
+        <button class="pay-btn" id="payBtn">
+          ✓ COMPLETE SALE
         </button>
         
-        <!-- PRINT RECEIPT Button -->
-        <button class="receipt-btn" id="printReceiptBtn" style="background: #2563EB; color: white; padding: 15px; font-size: 16px; font-weight: bold; border: none; border-radius: 8px; cursor: pointer; margin-top: 10px;">
+        <!-- Print Receipt Button -->
+        <button class="receipt-btn" id="printReceiptBtn">
           🖨️ PRINT RECEIPT
         </button>
         
-        <button class="quick-cash-btn" id="clearCartBtn" style="background: #EF4444; color: white; padding: 12px; margin-top: 10px;">
+        <!-- Clear Cart Button -->
+        <button class="clear-cart-btn" id="clearCartBtn">
           🗑️ CLEAR CART
         </button>
       </div>
@@ -117,7 +118,8 @@
         </div>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-primary" onclick="printReceipt()">🖨️ Print Receipt</button>
+        <button class="btn btn-primary" onclick="printReceipt()">🖨️ Print</button>
+        <button class="btn btn-info" onclick="downloadReceiptAsPDF()">📄 PDF</button>
         <button class="btn btn-success" onclick="startNewSale()">➕ New Sale</button>
       </div>
     </div>

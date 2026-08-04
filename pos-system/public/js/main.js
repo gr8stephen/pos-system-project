@@ -5,14 +5,12 @@ const API_BASE = '/api';
 // API Helper
 const api = {
   async request(endpoint, options = {}) {
-    const token = localStorage.getItem('token');
-    
     const config = {
       headers: {
         'Content-Type': 'application/json',
-        ...(token && { 'Authorization': `Bearer ${token}` }),
         ...options.headers
       },
+      credentials: 'include',
       ...options
     };
 

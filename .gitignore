@@ -1,0 +1,7 @@
+node_modules/
+.env
+build/
+dist/
+
+# Ignore config files\npos-system/config/
+*.env

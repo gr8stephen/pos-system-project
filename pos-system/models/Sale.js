@@ -17,7 +17,8 @@ class Sale {
         discount_amount = 0,
         discount_percentage = 0,
         tax_rate = 0,
-        notes 
+        notes,
+        paystack_reference 
       } = saleData;
       
       // Calculate totals

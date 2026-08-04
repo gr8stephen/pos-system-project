@@ -14,6 +14,8 @@ const salesRoutes = require('./routes/sales');
 const customerRoutes = require('./routes/customers');
 const inventoryRoutes = require('./routes/inventory');
 const reportRoutes = require('./routes/reports');
+const userRoutes = require('./routes/users');
+const paymentRoutes = require('./routes/payment');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -26,7 +28,7 @@ const corsOptions = {
     // In production, replace with specific allowed origins
     const allowedOrigins = process.env.ALLOWED_ORIGINS 
       ? process.env.ALLOWED_ORIGINS.split(',')
-      : ['http://localhost:3000', 'http://127.0.0.1:3000'];
+      : ['http://localhost:3000', 'http://127.0.0.1:3000', 'http://localhost:3001', 'http://127.0.0.1:3001'];
     
     if (!origin || allowedOrigins.includes(origin)) {
       callback(null, true);
@@ -73,6 +75,8 @@ app.use('/api/sales', salesRoutes);
 app.use('/api/customers', customerRoutes);
 app.use('/api/inventory', inventoryRoutes);
 app.use('/api/reports', reportRoutes);
+app.use('/api/users', userRoutes);
+app.use('/api/payment', paymentRoutes);
 
 // Page Routes
 app.get('/', (req, res) => {
@@ -103,8 +107,12 @@ app.get('/customers', require('./middleware/auth'), (req, res) => {
   res.sendFile(path.join(__dirname, 'views', 'customers.html'));
 });
 
-app.get('/inventory', require('./middleware/auth'), (req, res) => {
+app.get('/inventory', require('./middleware/auth'), require('./middleware/roleCheck')(['admin', 'manager']), (req, res) => {
   res.sendFile(path.join(__dirname, 'views', 'inventory.html'));
+});
+
+app.get('/users', require('./middleware/auth'), require('./middleware/roleCheck')(['admin']), (req, res) => {
+  res.sendFile(path.join(__dirname, 'views', 'users.html'));
 });
 
 app.get('/reports', require('./middleware/auth'), require('./middleware/roleCheck')(['admin', 'manager']), (req, res) => {
